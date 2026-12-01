@@ -1,0 +1,6 @@
+{
+  "name": "LuminaWalls",
+  "description": "Dark editorial wallpaper gallery with static, minimal, dual-screen, and live wallpapers, an advanced non-destructive studio editor, Firebase-synced user profiles and coin economy, and Google AdMob rewarded ads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

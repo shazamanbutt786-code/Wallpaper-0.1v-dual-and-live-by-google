@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">LuminaWalls</string>
+    <string name="live_wallpaper_service_label">LuminaWalls Live</string>
+    <string name="live_wallpaper_description">Dynamic glowing aurora, prism grid, and cosmic motion wallpapers by LuminaWalls.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_dual_live">Dual &amp; Live</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_profile">Profile</string>
+</resources>

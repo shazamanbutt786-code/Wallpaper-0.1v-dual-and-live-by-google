@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated LuminaWalls user profile, coin balance, and daily streak metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in profile."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile avatar URL."
+        },
+        "coinBalance": {
+          "type": "integer",
+          "description": "Current spendable coin balance."
+        },
+        "totalWallpapersApplied": {
+          "type": "integer",
+          "description": "Total wallpapers applied across static, simple, dual, and live."
+        },
+        "totalEditsSaved": {
+          "type": "integer",
+          "description": "Total studio edits saved."
+        },
+        "dailyStreakCount": {
+          "type": "integer",
+          "description": "Consecutive daily check-in streak count."
+        },
+        "lastCheckInDate": {
+          "type": "string",
+          "description": "Optional ISO date string YYYY-MM-DD of the last daily coin check-in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coinBalance",
+        "totalWallpapersApplied",
+        "totalEditsSaved",
+        "dailyStreakCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UnlockedItem": {
+      "title": "UnlockedItem",
+      "description": "Wallpaper or studio pack unlocked by the user with coins.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Catalog identifier matching the document ID."
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["static", "simple", "dual", "live", "studio_pack"],
+          "description": "Type of unlocked asset."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the unlocked item."
+        },
+        "costPaid": {
+          "type": "integer",
+          "description": "Coins spent to unlock the item."
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of unlock (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["itemId", "itemType", "title", "costPaid", "unlockedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Favorited wallpaper reference.",
+      "type": "object",
+      "properties": {
+        "wallpaperId": {
+          "type": "string",
+          "description": "Wallpaper catalog identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when favorited (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["wallpaperId", "createdAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Immutable ledger entry for coin earnings and spends.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["welcome_bonus", "rewarded_ad", "daily_checkin", "unlock_spend"],
+          "description": "Ledger transaction type."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Signed coin delta."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable transaction summary."
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Optional related catalog item ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when recorded (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["type", "amount", "description", "createdAt"]
+    },
+    "SavedStudioEdit": {
+      "title": "SavedStudioEdit",
+      "description": "Non-destructive wallpaper studio edit preset saved by the user.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Preset title."
+        },
+        "baseWallpaperId": {
+          "type": "string",
+          "description": "Source wallpaper ID or custom_photo."
+        },
+        "filterName": {
+          "type": "string",
+          "description": "Color filter preset name."
+        },
+        "exposure": {
+          "type": "number",
+          "description": "Exposure adjustment from -1.0 to 1.0."
+        },
+        "contrast": {
+          "type": "number",
+          "description": "Contrast multiplier from 0.5 to 2.0."
+        },
+        "saturation": {
+          "type": "number",
+          "description": "Saturation multiplier from 0.0 to 2.0."
+        },
+        "blurRadius": {
+          "type": "number",
+          "description": "Blur radius in dp from 0.0 to 30.0."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16", "9:20", "16:9", "1:1", "4:5"],
+          "description": "Framing aspect ratio."
+        },
+        "rotationDeg": {
+          "type": "integer",
+          "description": "Rotation in degrees (0, 90, 180, 270)."
+        },
+        "overlayText": {
+          "type": "string",
+          "description": "Optional text overlay."
+        },
+        "borderStyle": {
+          "type": "string",
+          "enum": ["none", "cyan_glow", "violet_aura", "amber_gold", "minimal_frost"],
+          "description": "Selected gradient border frame."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on create (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "title",
+        "baseWallpaperId",
+        "filterName",
+        "exposure",
+        "contrast",
+        "saturation",
+        "blurRadius",
+        "aspectRatio",
+        "rotationDeg",
+        "borderStyle",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, coin balance, and daily check-in streak."
+    },
+    "/users/{userId}/unlocks/{itemId}": {
+      "schema": { "$ref": "#/entities/UnlockedItem" },
+      "description": "Wallpapers and studio packs unlocked by the user."
+    },
+    "/users/{userId}/favorites/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "User favorite wallpapers."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Append-only coin transaction history."
+    },
+    "/users/{userId}/edits/{editId}": {
+      "schema": { "$ref": "#/entities/SavedStudioEdit" },
+      "description": "Saved non-destructive studio presets."
+    }
+  }
+}

@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.coinBalance is int && data.coinBalance >= 0 && data.coinBalance <= 1000000 &&
+             data.totalWallpapersApplied is int && data.totalWallpapersApplied >= 0 && data.totalWallpapersApplied <= 1000000 &&
+             data.totalEditsSaved is int && data.totalEditsSaved >= 0 && data.totalEditsSaved <= 1000000 &&
+             data.dailyStreakCount is int && data.dailyStreakCount >= 0 && data.dailyStreakCount <= 3650 &&
+             (!('lastCheckInDate' in data) || (data.lastCheckInDate is string && data.lastCheckInDate.size() >= 8 && data.lastCheckInDate.size() <= 20)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUnlockedItem(data, itemId) {
+      return data.itemId is string && data.itemId == itemId &&
+             data.itemType in ['static', 'simple', 'dual', 'live', 'studio_pack'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.costPaid is int && data.costPaid >= 0 && data.costPaid <= 10000 &&
+             data.unlockedAt is timestamp && data.unlockedAt <= request.time;
+    }
+
+    function isValidFavoriteItem(data, wallpaperId) {
+      return data.wallpaperId is string && data.wallpaperId == wallpaperId &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCoinTransaction(data) {
+      return data.type in ['welcome_bonus', 'rewarded_ad', 'daily_checkin', 'unlock_spend'] &&
+             data.amount is int && data.amount != 0 && data.amount >= -10000 && data.amount <= 10000 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 120 &&
+             (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSavedStudioEdit(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.baseWallpaperId is string && data.baseWallpaperId.size() >= 1 && data.baseWallpaperId.size() <= 64 &&
+             data.filterName is string && data.filterName.size() >= 1 && data.filterName.size() <= 40 &&
+             data.exposure is number && data.exposure >= -1.0 && data.exposure <= 1.0 &&
+             data.contrast is number && data.contrast >= 0.5 && data.contrast <= 2.0 &&
+             data.saturation is number && data.saturation >= 0.0 && data.saturation <= 2.0 &&
+             data.blurRadius is number && data.blurRadius >= 0.0 && data.blurRadius <= 30.0 &&
+             data.aspectRatio in ['9:16', '9:20', '16:9', '1:1', '4:5'] &&
+             data.rotationDeg in [0, 90, 180, 270] &&
+             (!('overlayText' in data) || (data.overlayText is string && data.overlayText.size() <= 80)) &&
+             data.borderStyle in ['none', 'cyan_glow', 'violet_aura', 'amber_gold', 'minimal_frost'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'coinBalance', 'totalWallpapersApplied', 'totalEditsSaved', 'dailyStreakCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'coinBalance', 'totalWallpapersApplied', 'totalEditsSaved', 'dailyStreakCount', 'lastCheckInDate', 'createdAt', 'updatedAt']) &&
+                       incoming().coinBalance == 100 &&
+                       incoming().totalWallpapersApplied == 0 &&
+                       incoming().totalEditsSaved == 0 &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Profile name/avatar refresh
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']) ||
+                         // Action: Coin balance or streak/stat update
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['coinBalance', 'dailyStreakCount', 'lastCheckInDate', 'totalWallpapersApplied', 'totalEditsSaved', 'updatedAt']) &&
+                           incoming().coinBalance - existing().coinBalance <= 100 &&
+                           existing().coinBalance - incoming().coinBalance <= 10000
+                         )
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /unlocks/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['itemId', 'itemType', 'title', 'costPaid', 'unlockedAt']) &&
+                         incoming().keys().hasOnly(['itemId', 'itemType', 'title', 'costPaid', 'unlockedAt']) &&
+                         isValidUnlockedItem(incoming(), itemId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /favorites/{wallpaperId} {
+        allow get: if isOwner(userId) && isValidId(wallpaperId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(wallpaperId) &&
+                         incoming().keys().hasAll(['wallpaperId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['wallpaperId', 'createdAt']) &&
+                         isValidFavoriteItem(incoming(), wallpaperId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(wallpaperId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['type', 'amount', 'description', 'createdAt']) &&
+                         incoming().keys().hasOnly(['type', 'amount', 'description', 'referenceId', 'createdAt']) &&
+                         isValidCoinTransaction(incoming());
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /edits/{editId} {
+        allow get: if isOwner(userId) && isValidId(editId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(editId) &&
+                         incoming().keys().hasAll(['title', 'baseWallpaperId', 'filterName', 'exposure', 'contrast', 'saturation', 'blurRadius', 'aspectRatio', 'rotationDeg', 'borderStyle', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'baseWallpaperId', 'filterName', 'exposure', 'contrast', 'saturation', 'blurRadius', 'aspectRatio', 'rotationDeg', 'overlayText', 'borderStyle', 'createdAt', 'updatedAt']) &&
+                         isValidSavedStudioEdit(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(editId) &&
+                         isValidSavedStudioEdit(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'filterName', 'exposure', 'contrast', 'saturation', 'blurRadius', 'aspectRatio', 'rotationDeg', 'overlayText', 'borderStyle', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(editId);
+      }
+    }
+  }
+}
